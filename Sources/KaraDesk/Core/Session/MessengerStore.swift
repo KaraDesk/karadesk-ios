@@ -24,6 +24,7 @@ final class MessengerStore {
     private(set) var conversations: [Conversation] = []
     private(set) var threads: [Int: [Message]] = [:]
     private(set) var typing: [Int: Typing] = [:]
+    private(set) var cards: [String: AppCard] = [:]
     private(set) var user: KaraDesk.User?
     private(set) var conversationsError: KaraDeskError?
 
@@ -343,8 +344,30 @@ final class MessengerStore {
         try await client.send(request, token: nil)
     }
 
-    func integration(_ installID: Int) async throws(KaraDeskError) -> IntegrationScreen {
-        try await client.send(.integration(installID: installID, spaceID: spaceID, appID: appID), token: nil)
+    func card(_ target: CardTarget) -> AppCard? {
+        cards[target.key]
+    }
+
+    func seedCard(_ card: AppCard, for target: CardTarget) {
+        if cards[target.key] == nil {
+            cards[target.key] = card
+        }
+    }
+
+    func loadCard(_ target: CardTarget) async throws(KaraDeskError) {
+        cards[target.key] = try await authorized(.viewCard(CardRequest(target: target)))
+    }
+
+    func submitCard(_ target: CardTarget, componentID: String, values: [String: CanvasValue]) async throws(KaraDeskError) {
+        cards[target.key] = try await authorized(.submitCard(CardRequest(target: target, componentId: componentID, inputValues: values)))
+    }
+
+    func openSheet(_ target: CardTarget, componentID: String, values: [String: CanvasValue]) async throws(KaraDeskError) -> OpenedSheet {
+        try await authorized(.openSheet(CardRequest(target: target, componentId: componentID, inputValues: values)))
+    }
+
+    func submitSheet(_ target: CardTarget, values: [String: JSONValue]) async throws(KaraDeskError) {
+        cards[target.key] = try await authorized(.submitSheet(CardRequest(target: target, sheetValues: values)))
     }
 
     // MARK: Requests

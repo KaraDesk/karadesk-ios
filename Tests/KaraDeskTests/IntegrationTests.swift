@@ -10,73 +10,109 @@ struct IntegrationTests {
           "space": { "name": "S" },
           "settings": { "home_cards": [
             { "id": "s1", "type": "integration", "install_id": 7, "title": "",
-              "integration": { "install_id": 7, "integration_key": "statuspage", "name": "Statuspage", "icon_url": null },
-              "summary": { "title": "Partial System Outage", "subtitle": "Sign in is failing", "tone": "danger" } },
-            { "id": "s2", "type": "integration", "install_id": 8, "title": "System status",
-              "integration": { "install_id": 8, "integration_key": "statuspage", "name": "Statuspage" },
-              "summary": null },
-            { "id": "s3", "type": "integration", "title": "Broken" }
+              "integration": { "install_id": 7, "integration_key": "statuspage", "name": "Statuspage" },
+              "card_id": "card_1",
+              "content": { "components": [
+                { "type": "list", "items": [{ "type": "item", "id": "status", "title": "Status: All Systems Operational",
+                  "subtitle": "Updated Nov 27", "image": "https://static.example.com/ok.png", "image_width": 32, "image_height": 32,
+                  "action": { "type": "sheet", "url": "https://static.example.com/sheets/statuspage" } }] }
+              ] } },
+            { "id": "s2", "type": "integration", "title": "Broken" }
           ] } }
         """
         let boot = try Fixtures.decode(BootResponse.self, json)
 
-        #expect(boot.settings.homeCards.map(\.id) == ["s1", "s2"])
+        #expect(boot.settings.homeCards.map(\.id) == ["s1"])
 
-        guard case let .integration(first) = boot.settings.homeCards[0],
-              case let .integration(second) = boot.settings.homeCards[1]
+        guard case let .integration(card) = boot.settings.homeCards[0],
+              case let .list(items, _)? = card.card.content?.components.first
         else {
-            Issue.record("Expected integration cards")
+            Issue.record("Expected an integration card with a list")
             return
         }
 
-        #expect(first.installID == 7)
-        #expect(first.title == "Statuspage")
-        #expect(first.summary == .init(title: "Partial System Outage", subtitle: "Sign in is failing", tone: .danger))
-        #expect(second.title == "System status")
-        #expect(second.summary == nil)
+        #expect(card.installID == 7)
+        #expect(card.title == "Statuspage")
+        #expect(card.card.cardId == "card_1")
+        #expect(items.first?.title == "Status: All Systems Operational")
+        #expect(items.first?.imageWidth == 32)
+        #expect(items.first?.action == .sheet(URL(string: "https://static.example.com/sheets/statuspage")!))
     }
 
-    @Test func integrationScreenSkipsWhatItCannotRender() throws {
+    @Test func everyComponentDecodes() throws {
         let json = """
-        { "install_id": 7, "integration_key": "statuspage", "name": "Statuspage", "icon_url": null, "error": null,
-          "canvas": { "components": [
-            { "type": "notice", "tone": "warning", "text": "Degraded Performance" },
-            { "type": "list", "title": "Components", "items": [
-              { "title": "API", "subtitle": null, "badge": { "label": "Degraded", "tone": "warning" } },
-              { "title": "Dashboard", "badge": { "label": "Operational", "tone": "sparkly" } }
-            ] },
-            { "type": "input", "id": "query" },
-            { "type": "button", "label": "Search", "action": { "type": "submit", "id": "search" } },
-            { "type": "rows", "rows": [{ "label": "Region", "value": "US" }] },
+        { "install_id": 1, "integration_key": "dev", "name": "Dev", "card_id": "card_9", "completed": false, "error": null,
+          "content": { "components": [
+            { "type": "text", "text": "**Hello**", "style": "header", "align": "center", "bottom_margin": "none" },
+            { "type": "image", "url": "https://cdn.example.com/a.png", "width": 120, "height": 60, "rounded": true,
+              "action": { "type": "url", "url": "https://example.com" } },
+            { "type": "data-table", "items": [{ "type": "field-value", "field": "Plan", "value": "Team" }] },
+            { "type": "list", "items": [{ "type": "item", "id": "a", "title": "A", "action": { "type": "submit" } }] },
             { "type": "divider" },
-            { "type": "text", "text": "Updated just now", "style": "muted" },
-            { "type": "button", "label": "View full status page", "style": "secondary", "action": { "type": "open_url", "url": "https://status.example.com" } }
+            { "type": "spacer", "size": "l" },
+            { "type": "button", "id": "go", "label": "Go", "style": "secondary", "action": { "type": "submit" } },
+            { "type": "input", "id": "email", "label": "Email", "value": "a@b.co", "save_state": "saved",
+              "action": { "type": "submit" } },
+            { "type": "textarea", "id": "notes", "error": true },
+            { "type": "dropdown", "id": "plan", "options": [{ "type": "option", "id": "p1", "text": "One" },
+              { "type": "option", "id": "p2", "text": "Two" }], "value": "p2" },
+            { "type": "single-select", "id": "size", "options": [{ "type": "option", "id": "s", "text": "S" }],
+              "action": { "type": "submit" } },
+            { "type": "checkbox", "id": "topics", "option": [{ "type": "option", "id": "t1", "text": "One" }], "value": ["t1"] },
+            { "type": "marquee", "text": "nope" },
+            { "type": "button", "id": "bad", "label": "Bad", "action": { "type": "url", "url": "javascript:alert(1)" } },
+            { "type": "image", "url": "http://insecure.example.com/a.png", "width": 10, "height": 10 }
           ] } }
         """
-        let screen = try Fixtures.decode(IntegrationScreen.self, json)
-        let components = try #require(screen.components)
+        let card = try Fixtures.decode(AppCard.self, json)
+        let components = try #require(card.content?.components)
 
-        #expect(components.count == 6)
-        #expect(components.first == .notice(text: "Degraded Performance", tone: .warning))
+        #expect(components.count == 12)
 
-        guard case let .list(title, _, items) = components[1] else {
-            Issue.record("Expected a list")
+        guard case let .text(text) = components[0],
+              case let .image(image) = components[1],
+              case let .input(input) = components[7],
+              case let .dropdown(dropdown) = components[9],
+              case let .singleSelect(select) = components[10],
+              case let .checkbox(checkbox) = components[11]
+        else {
+            Issue.record("Unexpected component order")
             return
         }
 
-        #expect(title == "Components")
-        #expect(items.map(\.badge?.tone) == [.warning, .neutral])
-        #expect(components.last == .link(label: "View full status page", url: URL(string: "https://status.example.com")!))
+        #expect(text.style == .header && text.align == .center && text.compact)
+        #expect(image.rounded && image.link?.host() == "example.com")
+        #expect(input.saveState == .saved && input.action == .submit)
+        #expect(dropdown.value == ["p2"] && dropdown.options.count == 2)
+        #expect(select.action == .submit)
+        #expect(checkbox.value == ["t1"] && checkbox.options.first?.text == "One")
+        #expect(CanvasView.initialValues(components)["plan"] == .text("p2"))
+        #expect(CanvasView.initialValues(components)["topics"] == .list(["t1"]))
     }
 
-    @Test func unavailableIntegrationScreen() throws {
-        let json = """
-        { "install_id": 7, "name": "Statuspage", "canvas": null, "error": "Statuspage isn't available right now." }
-        """
-        let screen = try Fixtures.decode(IntegrationScreen.self, json)
+    @Test func cardRequestsEncodeTheirTarget() throws {
+        let request = CardRequest(target: .home("status"), componentId: "go", inputValues: ["size": .text("l"), "topics": .list(["a"])])
+        let json = try #require(String(data: try Coding.encoder().encode(request), encoding: .utf8))
 
-        #expect(screen.components == nil)
-        #expect(screen.error == "Statuspage isn't available right now.")
+        #expect(json.contains(#""home_card_id":"status""#))
+        #expect(json.contains(#""component_id":"go""#))
+        #expect(json.contains(#""topics":["a"]"#))
+        #expect(!json.contains(#""card_id":null"#))
+    }
+
+    @Test func appComponentsInMessages() throws {
+        let json = """
+        { "id": "app", "type": "app", "card_id": "card_5", "install_id": 3, "name": "Statuspage", "fallback_text": "Statuspage card" }
+        """
+        let component = try Fixtures.decode(MessageComponent.self, json)
+
+        guard case let .app(app) = component.content else {
+            Issue.record("Expected an app component")
+            return
+        }
+
+        #expect(app.cardID == "card_5")
+        #expect(component.isRenderable)
     }
 
     @Test func componentsCanHideTheComposer() throws {

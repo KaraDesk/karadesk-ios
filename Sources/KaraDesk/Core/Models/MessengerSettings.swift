@@ -331,32 +331,7 @@ enum HomeCard: Decodable, Sendable, Equatable, Identifiable {
         var id: String
         var installID: Int
         var title: String
-        var summary: Summary?
-
-        struct Summary: Decodable, Sendable, Equatable {
-            var title: String
-            var subtitle: String?
-            var tone: CanvasTone
-
-            private enum CodingKeys: String, CodingKey {
-                case title
-                case subtitle
-                case tone
-            }
-
-            init(title: String, subtitle: String?, tone: CanvasTone) {
-                self.title = title
-                self.subtitle = subtitle
-                self.tone = tone
-            }
-
-            init(from decoder: any Decoder) throws {
-                let container = try decoder.container(keyedBy: CodingKeys.self)
-                title = try container.decode(String.self, forKey: .title)
-                subtitle = container.decodeLenient(.subtitle)
-                tone = container.decode(.tone, default: .neutral)
-            }
-        }
+        var card: AppCard
     }
 
     private struct IntegrationInfo: Decodable {
@@ -391,7 +366,9 @@ enum HomeCard: Decodable, Sendable, Equatable, Identifiable {
         case body
         case installId
         case integration
-        case summary
+        case cardId
+        case content
+        case error
     }
 
     init(from decoder: any Decoder) throws {
@@ -431,12 +408,21 @@ enum HomeCard: Decodable, Sendable, Equatable, Identifiable {
         case "integration":
             let info = try container.decode(IntegrationInfo.self, forKey: .integration)
             let title: String? = container.decodeLenient(.title)
+            let installID = try container.decode(Int.self, forKey: .installId)
 
             self = .integration(IntegrationCard(
                 id: id,
-                installID: try container.decode(Int.self, forKey: .installId),
+                installID: installID,
                 title: title.flatMap { $0.isEmpty ? nil : $0 } ?? info.name,
-                summary: container.decodeLenient(.summary)
+                card: AppCard(
+                    installId: installID,
+                    integrationKey: nil,
+                    name: info.name,
+                    cardId: container.decodeLenient(.cardId),
+                    content: container.decodeLenient(.content),
+                    completed: false,
+                    error: container.decodeLenient(.error)
+                )
             ))
         default:
             throw DecodingError.dataCorruptedError(forKey: .type, in: container, debugDescription: "Unsupported card: \(type)")

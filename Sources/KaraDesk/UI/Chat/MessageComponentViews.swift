@@ -4,6 +4,7 @@ struct ComponentHandlers {
     var interact: @MainActor (Message, ComponentInteraction) async -> String?
     var openLink: @MainActor (Message, ComponentInteraction, URL) -> Void
     var openArticle: @MainActor (MessageComponent.Article) -> Void
+    var appCard: @MainActor (MessageComponent.App) -> AnyView = { _ in AnyView(EmptyView()) }
 }
 
 struct MessageComponentsView: View {
@@ -58,6 +59,10 @@ private struct MessageComponentView: View {
             InputComponentView(message: message, component: component, input: input, handlers: handlers)
         case let .card(card):
             CardComponentView(message: message, component: component, card: card, handlers: handlers)
+        case let .app(app):
+            handlers.appCard(app)
+                .padding(16)
+                .modifier(ComponentCard())
         case .unknown:
             if let text = component.fallbackText {
                 Text(text)

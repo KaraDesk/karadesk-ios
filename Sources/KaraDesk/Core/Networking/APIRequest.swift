@@ -143,14 +143,48 @@ extension APIRequest where Response == Page<HelpArticleSummary> {
     }
 }
 
-extension APIRequest where Response == IntegrationScreen {
-    static func integration(installID: Int, spaceID: String, appID: String) -> Self {
-        APIRequest(
-            method: .get,
-            path: "/v1/messenger/apps/\(appID)/integrations/\(installID)",
-            query: [URLQueryItem(name: "space_id", value: spaceID)],
-            requiresSession: false
-        )
+struct CardRequest: Encodable, Sendable {
+    struct Context: Encodable, Sendable {
+        var locale: String?
+    }
+
+    var cardId: String?
+    var homeCardId: String?
+    var componentId: String?
+    var inputValues: [String: CanvasValue]?
+    var sheetValues: [String: JSONValue]?
+    var context: Context
+
+    init(target: CardTarget, componentId: String? = nil, inputValues: [String: CanvasValue]? = nil, sheetValues: [String: JSONValue]? = nil) {
+        switch target {
+        case let .card(id): cardId = id
+        case let .home(id): homeCardId = id
+        }
+
+        self.componentId = componentId
+        self.inputValues = inputValues
+        self.sheetValues = sheetValues
+        context = Context(locale: Locale.preferredLanguages.first)
+    }
+}
+
+extension APIRequest where Response == AppCard {
+    static func viewCard(_ body: CardRequest) -> Self {
+        APIRequest(method: .post, path: "/v1/messenger/cards/view", body: body)
+    }
+
+    static func submitCard(_ body: CardRequest) -> Self {
+        APIRequest(method: .post, path: "/v1/messenger/cards/submit", body: body)
+    }
+
+    static func submitSheet(_ body: CardRequest) -> Self {
+        APIRequest(method: .post, path: "/v1/messenger/cards/sheet-submit", body: body)
+    }
+}
+
+extension APIRequest where Response == OpenedSheet {
+    static func openSheet(_ body: CardRequest) -> Self {
+        APIRequest(method: .post, path: "/v1/messenger/cards/sheet", body: body)
     }
 }
 

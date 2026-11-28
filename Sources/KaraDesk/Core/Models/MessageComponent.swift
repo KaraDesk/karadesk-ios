@@ -6,6 +6,7 @@ struct MessageComponent: Decodable, Sendable, Equatable, Identifiable {
         case articles([Article])
         case input(Input)
         case card(Card)
+        case app(App)
         case unknown(String)
     }
 
@@ -249,6 +250,11 @@ struct MessageComponent: Decodable, Sendable, Equatable, Identifiable {
         var buttons: [Button]
     }
 
+    struct App: Sendable, Equatable {
+        var cardID: String
+        var name: String
+    }
+
     var id: String
     var fallbackText: String?
     var answer: Answer?
@@ -275,6 +281,8 @@ struct MessageComponent: Decodable, Sendable, Equatable, Identifiable {
         case action
         case title
         case body
+        case cardId
+        case name
         case imageUrl
     }
 
@@ -313,6 +321,12 @@ struct MessageComponent: Decodable, Sendable, Equatable, Identifiable {
                 imageURL: container.decodeURL(.imageUrl).flatMap { $0.scheme?.lowercased() == "https" ? $0 : nil },
                 buttons: container.decodeLossyArray(.buttons)
             ))
+        case "app":
+            if let cardID: String = container.decodeLenient(.cardId) {
+                content = .app(App(cardID: cardID, name: container.decode(.name, default: "")))
+            } else {
+                content = .unknown(type)
+            }
         default:
             content = .unknown(type)
         }
@@ -326,7 +340,7 @@ struct MessageComponent: Decodable, Sendable, Equatable, Identifiable {
             return !articles.isEmpty
         case .input:
             return true
-        case .card:
+        case .card, .app:
             return true
         case .unknown:
             return fallbackText != nil
@@ -345,6 +359,8 @@ struct MessageComponent: Decodable, Sendable, Equatable, Identifiable {
             return input.label.isEmpty ? fallbackText : input.label
         case let .card(card):
             return card.title.isEmpty ? fallbackText : card.title
+        case let .app(app):
+            return app.name.isEmpty ? fallbackText : app.name
         case .articles, .unknown:
             return fallbackText
         }

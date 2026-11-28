@@ -138,7 +138,10 @@ struct ChatView: View {
                 browserURL = url
                 model.openLink(in: message, interaction)
             },
-            openArticle: openComponentArticle
+            openArticle: openComponentArticle,
+            appCard: { app in
+                AnyView(AppCardView(store: store, router: router, target: .card(app.cardID)))
+            }
         )
     }
 

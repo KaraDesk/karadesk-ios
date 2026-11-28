@@ -162,8 +162,8 @@ struct MessengerView: View {
             CollectionView(store: store, router: router, helpCenterID: helpCenterID, collectionID: collectionID, title: title)
         case let .article(helpCenterID, articleID):
             ArticleView(store: store, helpCenterID: helpCenterID, articleID: articleID)
-        case let .integration(installID, title):
-            IntegrationView(store: store, installID: installID, title: title)
+        case let .sheet(route):
+            SheetView(store: store, router: router, route: route)
         }
     }
 }
