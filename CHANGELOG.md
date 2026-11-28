@@ -2,6 +2,11 @@
 
 All notable changes to the KaraDesk iOS SDK are documented here. This project follows [Semantic Versioning](https://semver.org).
 
+## 1.3.0
+
+- Integration cards on the home screen. When a workspace adds an integration card in Settings → Messenger, like its Statuspage status, the home screen shows its title and a live summary with a colored status dot. Tapping it opens the full details in the messenger, such as incidents, scheduled maintenance and the status of each component, refreshed every minute and with pull to refresh. Links open in the in-app browser.
+- Flows can turn off typing. When a flow step asks people to choose from buttons or a dropdown and has typing turned off, the message box is replaced with "Choose an option above to continue" until they choose.
+
 ## 1.2.0
 
 - Track what people do in your app with `KaraDesk.trackEvent(_:metadata:)`, for example `KaraDesk.trackEvent("Placed order", metadata: ["total": 49.99, "items": [["sku": "A-100", "quantity": 2]]])`. Events appear on the person's profile in KaraDesk with how many times they did it and when. Metadata can hold text, numbers, true/false values, dates, lists and groups of values.

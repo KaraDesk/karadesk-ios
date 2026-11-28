@@ -143,6 +143,17 @@ extension APIRequest where Response == Page<HelpArticleSummary> {
     }
 }
 
+extension APIRequest where Response == IntegrationScreen {
+    static func integration(installID: Int, spaceID: String, appID: String) -> Self {
+        APIRequest(
+            method: .get,
+            path: "/v1/messenger/apps/\(appID)/integrations/\(installID)",
+            query: [URLQueryItem(name: "space_id", value: spaceID)],
+            requiresSession: false
+        )
+    }
+}
+
 extension APIRequest where Response == HelpArticle {
     static func article(helpCenterID: Int, articleID: Int) -> Self {
         APIRequest(method: .get, path: "/v1/public/help-centers/\(helpCenterID)/articles/\(articleID)", requiresSession: false)

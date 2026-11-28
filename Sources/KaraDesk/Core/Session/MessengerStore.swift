@@ -343,6 +343,10 @@ final class MessengerStore {
         try await client.send(request, token: nil)
     }
 
+    func integration(_ installID: Int) async throws(KaraDeskError) -> IntegrationScreen {
+        try await client.send(.integration(installID: installID, spaceID: spaceID, appID: appID), token: nil)
+    }
+
     // MARK: Requests
 
     func authorized<Response>(_ request: APIRequest<Response>) async throws(KaraDeskError) -> Response {

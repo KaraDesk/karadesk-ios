@@ -167,6 +167,8 @@ struct ChatView: View {
             FooterNotice(text: Strings.conversationEnded, action: store.rules.allowNew ? Strings.startNewConversation : nil) {
                 router.replaceTop(with: .conversation(id: nil, draft: nil))
             }
+        } else if model.isAwaitingChoice {
+            FooterNotice(text: Strings.chooseOptionToContinue, action: nil) {}
         } else {
             Composer(model: model)
         }

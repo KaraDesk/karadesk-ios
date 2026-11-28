@@ -44,6 +44,14 @@ final class ChatModel {
         conversationID.flatMap { store.threads[$0] } ?? []
     }
 
+    var isAwaitingChoice: Bool {
+        guard let last = messages.last, !last.isFromContact else {
+            return false
+        }
+
+        return last.components.contains { $0.hidesComposer && $0.answer == nil }
+    }
+
     var conversation: Conversation? {
         conversationID.flatMap(store.conversation)
     }

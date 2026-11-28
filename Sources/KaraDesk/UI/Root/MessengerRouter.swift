@@ -14,6 +14,7 @@ final class MessengerRouter {
         case conversation(id: Int?, draft: String?)
         case collection(helpCenterID: Int, collectionID: Int, title: String)
         case article(helpCenterID: Int?, articleID: Int)
+        case integration(installID: Int, title: String)
     }
 
     let style: KaraDesk.PresentationStyle

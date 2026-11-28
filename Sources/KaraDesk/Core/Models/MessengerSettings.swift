@@ -298,6 +298,7 @@ enum HomeCard: Decodable, Sendable, Equatable, Identifiable {
     case help(HelpCard)
     case link(LinkCard)
     case text(TextCard)
+    case integration(IntegrationCard)
 
     struct HelpCard: Sendable, Equatable {
         var id: String
@@ -326,6 +327,42 @@ enum HomeCard: Decodable, Sendable, Equatable, Identifiable {
         var body: String
     }
 
+    struct IntegrationCard: Sendable, Equatable {
+        var id: String
+        var installID: Int
+        var title: String
+        var summary: Summary?
+
+        struct Summary: Decodable, Sendable, Equatable {
+            var title: String
+            var subtitle: String?
+            var tone: CanvasTone
+
+            private enum CodingKeys: String, CodingKey {
+                case title
+                case subtitle
+                case tone
+            }
+
+            init(title: String, subtitle: String?, tone: CanvasTone) {
+                self.title = title
+                self.subtitle = subtitle
+                self.tone = tone
+            }
+
+            init(from decoder: any Decoder) throws {
+                let container = try decoder.container(keyedBy: CodingKeys.self)
+                title = try container.decode(String.self, forKey: .title)
+                subtitle = container.decodeLenient(.subtitle)
+                tone = container.decode(.tone, default: .neutral)
+            }
+        }
+    }
+
+    private struct IntegrationInfo: Decodable {
+        var name: String
+    }
+
     var id: String {
         switch self {
         case let .messages(id):
@@ -335,6 +372,8 @@ enum HomeCard: Decodable, Sendable, Equatable, Identifiable {
         case let .link(card):
             return card.id
         case let .text(card):
+            return card.id
+        case let .integration(card):
             return card.id
         }
     }
@@ -350,6 +389,9 @@ enum HomeCard: Decodable, Sendable, Equatable, Identifiable {
         case url
         case buttonLabel
         case body
+        case installId
+        case integration
+        case summary
     }
 
     init(from decoder: any Decoder) throws {
@@ -385,6 +427,16 @@ enum HomeCard: Decodable, Sendable, Equatable, Identifiable {
                 id: id,
                 title: container.decodeLenient(.title),
                 body: container.decode(.body, default: "")
+            ))
+        case "integration":
+            let info = try container.decode(IntegrationInfo.self, forKey: .integration)
+            let title: String? = container.decodeLenient(.title)
+
+            self = .integration(IntegrationCard(
+                id: id,
+                installID: try container.decode(Int.self, forKey: .installId),
+                title: title.flatMap { $0.isEmpty ? nil : $0 } ?? info.name,
+                summary: container.decodeLenient(.summary)
             ))
         default:
             throw DecodingError.dataCorruptedError(forKey: .type, in: container, debugDescription: "Unsupported card: \(type)")

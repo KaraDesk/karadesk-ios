@@ -252,6 +252,7 @@ struct MessageComponent: Decodable, Sendable, Equatable, Identifiable {
     var id: String
     var fallbackText: String?
     var answer: Answer?
+    var hidesComposer = false
     var content: Content
 
     private enum CodingKeys: String, CodingKey {
@@ -259,6 +260,7 @@ struct MessageComponent: Decodable, Sendable, Equatable, Identifiable {
         case type
         case fallbackText
         case answer
+        case composer
         case prompt
         case layout
         case buttons
@@ -282,6 +284,7 @@ struct MessageComponent: Decodable, Sendable, Equatable, Identifiable {
         id = try container.decode(String.self, forKey: .id)
         fallbackText = (container.decodeLenient(.fallbackText) as String?).flatMap { $0.isEmpty ? nil : $0 }
         answer = container.decodeLenient(.answer)
+        hidesComposer = (container.decodeLenient(.composer) as String?) == "hidden"
 
         switch type {
         case "buttons":

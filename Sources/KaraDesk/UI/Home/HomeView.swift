@@ -130,6 +130,8 @@ private struct HomeCardView: View {
             LinkCard(card: link)
         case let .text(text):
             TextCard(card: text)
+        case let .integration(integration):
+            IntegrationCard(card: integration, router: router)
         }
     }
 }
@@ -425,6 +427,58 @@ private struct LinkCard: View {
         }
         .buttonStyle(.plain)
         .card()
+    }
+}
+
+private struct IntegrationCard: View {
+    let card: HomeCard.IntegrationCard
+    let router: MessengerRouter
+
+    var body: some View {
+        Button {
+            router.push(.integration(installID: card.installID, title: card.title))
+        } label: {
+            HStack(spacing: 14) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(card.title)
+                        .font(.footnote.weight(.medium))
+                        .foregroundStyle(.secondary)
+
+                    HStack(spacing: 8) {
+                        Circle()
+                            .fill(card.summary?.tone.color ?? CanvasTone.neutral.color)
+                            .frame(width: 9, height: 9)
+                            .accessibilityHidden(true)
+
+                        Text(card.summary?.title ?? Strings.integrationSeeStatus)
+                            .font(.body.weight(.semibold))
+                            .foregroundStyle(.primary)
+                            .lineLimit(1)
+                    }
+
+                    if let subtitle = card.summary?.subtitle, !subtitle.isEmpty {
+                        Text(subtitle)
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                            .padding(.leading, 17)
+                    }
+                }
+                .multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(.tertiary)
+            }
+            .padding(.horizontal, 20)
+            .padding(.vertical, 18)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .card()
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
     }
 }
 
